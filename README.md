@@ -1,15 +1,15 @@
 # GLOBAL VERTICAL — SVIP Holiday Atelier
 
 A single-page, build-free Christmas gacha experience for **GLOBAL VERTICAL**.
-The page is a self-contained interactive scene: a custom Christmas capsule cabinet, a photographic Santa host, Dasher and the sleigh, a decorated Christmas tree, three velvet stockings and continuous snow. Spin the cabinet for one of twenty international logistics privileges, then download a print-ready SVIP holiday card.
+The page is a self-contained interactive scene: a custom Christmas capsule cabinet, a photographic Santa host, Dasher and the sleigh, a decorated Christmas tree, three velvet stockings, continuous snow and an English Christmas carol soundtrack. Spin the cabinet for one of twenty international logistics privileges, then download a print-ready SVIP holiday card.
 
-Everything runs in the browser. There are no build steps, no external CDNs, no webfonts and no runtime image requests.
+Everything runs in the browser. There are no build steps, no external CDNs, no webfonts and no runtime image or audio requests.
 
 ---
 
 ## Live site
 
-Once GitHub Pages is enabled, the site will be available at:
+The published site is available at:
 
 **https://globalvertical.github.io/svip-holiday-atelier/**
 
@@ -21,7 +21,7 @@ Repository: **https://github.com/globalvertical/svip-holiday-atelier**
 
 ```text
 .
-├── index.html                     # Complete single-file experience (HTML + CSS + JS)
+├── index.html                     # Complete single-file experience (HTML + CSS + JS + embedded music)
 ├── README.md
 ├── .nojekyll                      # Required so GitHub Pages serves files verbatim
 └── assets/
@@ -63,8 +63,10 @@ The filename `assets/logo-placeholder.svg` is retained for compatibility with th
 - **Weighted, auditable rewards** — twenty unique service privileges; total weight exactly 100%; one singular grand prize at 1%.
 - **Unique credentials** — every draw generates a new `SVIP-25-XXXX-XXXX` voucher, unique Member ID and unique card number.
 - **Print-ready card export** — an offscreen 7680 × 4320 canvas at 300 DPI, delivered as PNG with a PNG `pHYs` density chunk. A JPG backup download is also available. The finished card is a rounded premium-card composition with a transparent gold logo, Santa cameo, reindeer medallion, Guilloche security lines, microlettering, metal chip, holographic foil seal, and no QR codes or barcodes.
-- **Sound design** — all sound is synthesised locally with the Web Audio API and can be muted. No audio files are loaded.
-- **Accessibility and motion** — native buttons, visible focus states, ARIA labels, keyboard operation, restrained `prefers-reduced-motion` mode, adaptive canvas particle counts and sound toggle.
+- **English Christmas soundtrack** — two public-domain carols, “Jingle Bells” and “We Wish You a Merry Christmas”, performed by the United States Air Force Band of Mid-America. Both MP3s are embedded in the single HTML file and play as a looping playlist. A dedicated header control pauses/plays the music, independently of the ambient sound effects.
+- **Autoplay with a graceful invitation** — on load the page asks the browser to start the music immediately. Desktop browsers that permit audible autoplay begin at once; browsers that follow a user-gesture policy show a discreet gold “Christmas music — tap anywhere to play” invitation. Any first tap/click/keypress, the invitation or the header music button starts the same playlist. This is the strongest behaviour web browsers allow without an interaction.
+- **Sound design** — ambient effects and draw cues are synthesised locally with the Web Audio API. Music and effects have separate controls; the effects choice is remembered in `localStorage`.
+- **Accessibility and motion** — native buttons, visible focus states, ARIA labels, keyboard operation, restrained `prefers-reduced-motion` mode, adaptive canvas particle counts and separate music/effects toggles.
 - **Fullscreen** — available from the header control where supported by the browser.
 
 > **A note on the download button:** the print canvas is intentionally very large (7680 × 4320). Generation and PNG compression can take a little time, especially on a phone. A progress overlay appears during export, and the displayed button will re-enable after completion. If a device cannot allocate the full print canvas, the page reports it clearly rather than producing a low-resolution file.
@@ -181,12 +183,56 @@ Example card fields in the modal include the unique voucher code, member ID, val
 
 ---
 
-## Sound and reduced motion
+## Christmas music, sound and autoplay
 
-- Use the speaker button in the header to mute or unmute sound. The choice is kept in `localStorage` when storage is available.
-- All tones are generated with the Web Audio API; no audio assets are included.
+### Playlist
+
+| # | Track | Performance | Length | Rights |
+|---:|---|---|---:|---|
+| 1 | Jingle Bells (2020) | United States Air Force Band of Mid-America — Starlifter and Roots in Blue | 2:13 | Public domain |
+| 2 | We Wish You a Merry Christmas (2020) | United States Air Force Band of Mid-America — Starlifter and Roots in Blue | 2:15 | Public domain |
+
+Both recordings are from the ensemble’s 2020 album *The Spirit of the Season*. Source files on Wikimedia Commons:
+
+- [Jingle Bells (2020)](https://commons.wikimedia.org/wiki/File:Jingle_Bells_(2020)_-_Starlifter_and_Roots_in_Blue_-_United_States_Air_Force_Band_of_Mid-America.mp3)
+- [We Wish You a Merry Christmas (2020)](https://commons.wikimedia.org/wiki/File:We_Wish_You_a_Merry_Christmas_(2020)_-_Starlifter_and_Roots_in_Blue_-_United_States_Air_Force_Band_of_Mid-America.mp3)
+
+The tracks are encoded as 44.1 kHz stereo MP3 at 80 kbps, embedded as base64 data URIs inside `index.html`, and decoded locally. They are not fetched from Wikimedia at runtime; there are no third-party audio requests. The two-song playlist loops.
+
+### Controls
+
+- **Music button** in the header: `Play music` when blocked or paused, `Music on` while playing. Pressing it starts, pauses or resumes the carols. When playing, the button shows a small animated equaliser.
+- **Effects button** in the header: independently enables or mutes the synthesised ambient effects and draw sounds. That preference is kept in `localStorage`.
+- An **invitation** appears above the bottom edge only when the browser has blocked audible autoplay. It displays “Christmas music — Tap anywhere to play / 点击任意处播放”. The invitation or any first interaction starts the playlist. Once started, the invitation disappears.
+- The music automatically advances from Jingle Bells to We Wish You a Merry Christmas and loops back to the beginning. A polite ARIA live status announces each track for assistive technology.
+
+### Why one tap may be required
+
+Modern browsers — Safari on iPhone/iPad, Chrome on Android, and many desktop browsers without a prior media-engagement history — deliberately block audible autoplay until a user gesture. A website cannot bypass that policy.
+
+The page therefore:
+
+1. tries to start the first track immediately on load, with a gentle fade-in;
+2. if the browser permits it, starts automatically with no prompt;
+3. if the browser blocks it, shows the gold music invitation and starts the playlist on the first tap, click or keypress (or on the header music button).
+
+A quiet invitation is the most reliable cross-browser way to give every visitor the soundtrack while respecting the platform’s autoplay rules.
+
+### Customising the soundtrack
+
+The two tracks live in the `MUSIC_TRACKS` array in the inline script. Their base64 payloads are supplied by `MUSIC_JINGLE_BELLS_DATA_URI` and `MUSIC_WE_WISH_DATA_URI`. To change the music:
+
+1. Replace the source MP3s used by the build, or replace those two data URIs directly in `index.html`.
+2. Update the `title`, `credit` and `durationLabel` fields in `MUSIC_TRACKS`.
+3. Adjust `TARGET_VOLUME` in the `Music` module if a different background level is wanted (the current target is `0.36`).
+
+The playlist logic is intentionally simple: two tracks, automatic advance, loop, one shared pause/resume control.
+
+### Motion sensitivity
+
 - The page respects `prefers-reduced-motion` at load and on change. Animation-heavy sequences are shortened, snow is rendered without continuous motion, and the card preview appears without a 3D flip.
 - Snow and particle counts adapt to viewport size and processor count.
+- Music is unaffected by the reduced-motion preference; it has its own explicit play/pause control.
 
 ---
 
@@ -202,7 +248,7 @@ python -m http.server 8080
 npx serve .
 ```
 
-Then open `http://127.0.0.1:8080/`.
+Then open `http://127.0.0.1:8080/`. The published single-file page is approximately **5.1 MB** because the two carols are embedded; it may take a moment to arrive on a slow mobile connection, after which all interaction and music are local.
 
 No server-side code is involved. The draw is performed locally in the browser; no personal data is transmitted or stored on a server.
 
@@ -211,5 +257,6 @@ No server-side code is involved. The draw is performed locally in the browser; n
 ## Notes
 
 - The GLOBAL VERTICAL logo and the supplied Santa portrait are brand-provided assets embedded for this campaign. Confirm the usage rights and final service terms with the company before publishing.
+- The two Christmas recordings are performances by the United States Air Force Band of Mid-America, released into the public domain. They are embedded for convenience; retain the credit line and the public-domain provenance if the page is reused.
 - All typography is drawn from system serif/sans-serif/monospace stacks; no external or unlicensed webfonts are requested.
-- The page intentionally has no runtime network calls, third-party scripts, analytics or trackers.
+- The page intentionally has no runtime network calls, third-party scripts, analytics or trackers. The only outbound links are the public website and licence/source references in this README.
